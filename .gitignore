@@ -1,0 +1,11 @@
+# generated / local
+image-mcp-home/
+outputs/
+*.log
+__pycache__/
+*.pyc
+
+# downloaded models (never commit these)
+*.gguf
+*.safetensors
+*.sft
