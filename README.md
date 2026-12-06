@@ -1,5 +1,5 @@
 <!-- mcp-name: io.github.bara-eqnaibi/meill -->
-# Z-Flux-MCP-
+# MEILL 🖼️
 
 [![PyPI](https://img.shields.io/pypi/v/meill)](https://pypi.org/project/meill/)
 
