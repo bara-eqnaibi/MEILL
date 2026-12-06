@@ -1,7 +1,7 @@
 <!-- mcp-name: io.github.bara-eqnaibi/meill -->
 # Z-Flux-MCP-
 
-[![PyPI](https://img.shields.io/pypi/v/bara-image-mcp-server)](https://pypi.org/project/bara-image-mcp-server/)
+[![PyPI](https://img.shields.io/pypi/v/meill)](https://pypi.org/project/meill/)
 
 > 🖼️ **MEILL** — Local MCP server that generates & edits images on your machine
 > (Z-Image-Turbo, FLUX.1 Kontext via stable-diffusion.cpp).
@@ -151,7 +151,7 @@ MIT — see LICENSE.
 Once published, clients can install it directly:
 
 ```bash
-uvx --from meill image-mcp --stdio
+uvx --from meill meill --stdio
 ```
 
 or add to your MCP client config (stdio):
@@ -161,7 +161,7 @@ or add to your MCP client config (stdio):
   "mcpServers": {
     "image-tools": {
       "command": "uvx",
-      "args": ["--from", "bara-image-mcp-server", "image-mcp", "--stdio"]
+      "args": ["--from", "meill", "meill", "--stdio"]
     }
   }
 }
@@ -177,4 +177,4 @@ or add to your MCP client config (stdio):
    mcp-publisher publish
    ```
    `mcp-publisher` reads `server.json`. The registry verifies the PyPI
-   README contains `<!-- mcp-name: io.github.<user>/image-mcp -->`.
+   README contains `<!-- mcp-name: io.github.<user>/meill -->`.
