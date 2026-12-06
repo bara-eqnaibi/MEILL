@@ -1,4 +1,11 @@
+<!-- mcp-name: io.github.bara-eqnaibi/meill -->
 # Z-Flux-MCP-
+
+[![PyPI](https://img.shields.io/pypi/v/bara-image-mcp-server)](https://pypi.org/project/bara-image-mcp-server/)
+
+> 🖼️ **MEILL** — Local MCP server that generates & edits images on your machine
+> (Z-Image-Turbo, FLUX.1 Kontext via stable-diffusion.cpp).
+> No cloud, no API keys — just ask your AI to make images.
 
 A local **MCP (Model Context Protocol) server** that lets an AI chat model
 (e.g. Unsloth Studio's Qwen, Claude, etc.) **generate and edit images** on your
@@ -137,3 +144,37 @@ time (protected by a lock).
 ## License
 
 MIT — see LICENSE.
+
+
+## Installing from the MCP Registry
+
+Once published, clients can install it directly:
+
+```bash
+uvx --from meill image-mcp --stdio
+```
+
+or add to your MCP client config (stdio):
+
+```json
+{
+  "mcpServers": {
+    "image-tools": {
+      "command": "uvx",
+      "args": ["--from", "bara-image-mcp-server", "image-mcp", "--stdio"]
+    }
+  }
+}
+```
+
+## Publishing (maintainers)
+
+1. `pip install build twine && python -m build && twine upload dist/*`
+   (PyPI package name must be unique; verify with `twine upload --dry-run`)
+2. Install `mcp-publisher`, then:
+   ```
+   mcp-publisher login github
+   mcp-publisher publish
+   ```
+   `mcp-publisher` reads `server.json`. The registry verifies the PyPI
+   README contains `<!-- mcp-name: io.github.<user>/image-mcp -->`.

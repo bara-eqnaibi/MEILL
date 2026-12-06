@@ -1,0 +1,37 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.bara-eqnaibi/meill",
+  "title": "MEILL",
+  "description": "MEILL: local MCP server to generate & edit images (Z-Image-Turbo, FLUX Kontext). No cloud or keys.",
+  "repository": {
+    "url": "https://github.com/bara-eqnaibi/meill",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "meill",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "SD_CLI",
+          "description": "Path to the sd-cli executable (stable-diffusion.cpp).",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "IMAGE_MCP_HOME",
+          "description": "Where sd-cli and outputs live (default ./image-mcp-home).",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

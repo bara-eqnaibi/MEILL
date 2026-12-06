@@ -1,0 +1,27 @@
+name: Publish
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  pypi:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write   # PyPI trusted publishing
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build
+      - run: python -m build
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  registry:
+    # Do it manually for now: mcp-publisher login github && mcp-publisher publish
+    needs: pypi
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Publish registry with mcp-publisher CLI (see README)"
