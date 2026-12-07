@@ -3,7 +3,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/meill)](https://pypi.org/project/meill/)
 
-> 🖼️ **MEILL** — Local MCP server that generates & edits images on your machine
+> 🖼️ **MEILL (Make Edit Images Local Light)** — Local MCP server that generates & edits images on your machine
 > (Z-Image-Turbo, FLUX.1 Kontext via stable-diffusion.cpp).
 > No cloud, no API keys — just ask your AI to make images.
 
