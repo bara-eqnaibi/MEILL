@@ -60,11 +60,22 @@ jobs:
       - name: Check distribution
         run: python -m twine check dist/*
 
+      - name: Check PyPI token availability
+        env:
+          PYPI_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
+        run: |
+          if [ -z "$PYPI_TOKEN" ]; then
+            echo "ERROR: PYPI_API_TOKEN is missing!"
+            exit 1
+          else
+            echo "PyPI token is configured."
+          fi
+
       - name: Publish to PyPI
         env:
           TWINE_USERNAME: __token__
           TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
-        run: python -m twine upload dist/*
+        run: python -m twine upload --verbose dist/*
 
       - name: Install mcp-publisher
         run: |
