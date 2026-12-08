@@ -2,26 +2,59 @@ name: Publish
 
 on:
   push:
-    tags: ["v*"]
+    branches:
+      - main
+    paths:
+      - "server.py"
+      - "src/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - "requirements.txt"
+      - "server.json"
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
 
 jobs:
-  pypi:
+  publish:
     runs-on: ubuntu-latest
-    environment: pypi
     permissions:
-      id-token: write   # PyPI trusted publishing
+      contents: read
+      id-token: write # Required for mcp-publisher github-oidc (and PyPI OIDC if used)
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install build
-      - run: python -m build
-      - uses: pypa/gh-action-pypi-publish@release/v1
+          cache: "pip"
 
-  registry:
-    # Do it manually for now: mcp-publisher login github && mcp-publisher publish
-    needs: pypi
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "Publish registry with mcp-publisher CLI (see README)"
+      - name: Install dependencies and build tools
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install -e . build pytest twine
+
+      - name: Run tests
+        run: pytest
+
+      - name: Build distribution artifacts
+        run: python -m build
+
+      - name: Publish to PyPI
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+        run: twine upload dist/*
+
+      - name: Install mcp-publisher
+        run: curl -sSL https://raw.githubusercontent.com/modelcontextprotocol/registry/main/scripts/install.sh | sh
+
+      - name: Authenticate and publish to MCP Registry
+        run: |
+          mcp-publisher login github-oidc
+          mcp-publisher publish
