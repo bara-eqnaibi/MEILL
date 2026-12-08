@@ -1,7 +1,7 @@
 name: Publish MEILL MCP Server
 
 on:
- workflow_dispatch:
+  workflow_dispatch:
   push:
     branches:
       - main
@@ -64,8 +64,10 @@ jobs:
 
       - name: Install mcp-publisher
         run: |
-          curl -sSL https://raw.githubusercontent.com/modelcontextprotocol/registry/main/scripts/install.sh | sh
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          curl -sSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" \
+            | tar -xz mcp-publisher
+          sudo mv mcp-publisher /usr/local/bin/
+          mcp-publisher --help
 
       - name: Authenticate and publish to MCP Registry
         run: |
