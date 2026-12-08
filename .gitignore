@@ -1,11 +1,43 @@
 # generated / local
+.venv/
 image-mcp-home/
 outputs/
 *.log
 __pycache__/
-*.pyc
+*.py[cod]
+.pyc
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+mcp-publisher.exe
+mcp-publisher.tar.gz
+image-mcp-home/
+set-username.ps1
 
 # downloaded models (never commit these)
 *.gguf
 *.safetensors
 *.sft
+
+# CUDA runtime files (downloaded as needed by the server)
+*.dll
+*.so
+*.dylib
+cudart*
+cublas*
+cufft*
+curand*
+cusolver*
+cusparse*
+nvrtc*
+nvJitLink*
+nvToolsExt*
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
+*.zip
+*.tar.gz
+mcp-publisher.exe

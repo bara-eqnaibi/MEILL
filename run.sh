@@ -5,7 +5,12 @@ cd "$(dirname "$0")"
 
 command -v python3 >/dev/null 2>&1 || { echo "[error] python3 not found"; exit 1; }
 
-python3 -m pip install --quiet -r requirements.txt
+if [ ! -x ".venv/bin/python" ]; then
+    python3 -m venv .venv
+fi
+
+. .venv/bin/activate
+python -m pip install --quiet --disable-pip-version-check -e .
 
 echo "Starting image MCP server at http://127.0.0.1:8765/mcp ..."
-python3 server.py
+python -m image_mcp.server
