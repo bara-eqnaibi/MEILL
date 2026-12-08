@@ -460,7 +460,10 @@ def _prepare_sd_cli() -> BackendSelection:
         _install_prebuilt_backend(selection.backend)
     if selection.backend.startswith("cuda") and SD_CLI.is_file():
         try:
-            cuda_root = _cuda_root_for_runtime(selection.runtime_dir)
+            # Prebuilt CUDA always uses the bundled runtime; only source
+            # builds take libraries from the installed toolkit.
+            cuda_root = (_cuda_root_for_runtime(selection.runtime_dir)
+                         if selection.backend == "cuda-source" else None)
             if cuda_root:
                 _install_cuda_runtime_libraries(cuda_root)
             elif not _ensure_prebuilt_cuda_runtime(selection.backend):

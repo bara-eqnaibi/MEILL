@@ -44,20 +44,16 @@ class CudaBackendTests(unittest.TestCase):
                                    return_value=(["CMake", "Ninja"], {})):
                 self.assertFalse(server._source_build_sd_cli(root, "86"))
 
-    def test_cuda_runtime_libraries_are_installed_for_prebuilt_backend(self):
+    def test_prebuilt_backend_uses_bundled_runtime(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            bin_dir = root / "cuda" / "bin"
-            lib_dir = root / "cuda" / "lib"
-            bin_dir.mkdir(parents=True)
-            lib_dir.mkdir(parents=True)
-            (bin_dir / "cudart64_12.dll").touch()
-            (bin_dir / "cublasLt64_12.dll").touch()
-            (lib_dir / "nvrtc64_12.dll").touch()
             binary = root / "bin" / "sd-cli.exe"
             binary.parent.mkdir(parents=True)
             binary.touch()
-            with mock.patch.object(server, "SD_CLI", binary), \
+            with mock.patch.object(server, "_SD_CLI_OVERRIDE", False), \
+                    mock.patch.object(server, "_detect_linux_cuda", return_value=server.BackendSelection("cuda", (12,), root / "cuda")), \
+                    mock.patch.object(server, "_install_cuda_runtime_libraries") as copy_local, \
+                    mock.patch.object(server, "SD_CLI", binary), \
                     mock.patch.object(server, "_BUILD_MARKER", root / "bin" / ".sd-cli-backend"), \
                     mock.patch.object(server, "_existing_binary_backend", return_value="cuda"), \
                     mock.patch.object(server, "_detect_cuda", return_value=server.BackendSelection(
@@ -66,18 +62,18 @@ class CudaBackendTests(unittest.TestCase):
                     mock.patch.object(server, "_ensure_prebuilt_cuda_runtime") as ensure_runtime:
                 server._prepare_sd_cli()
             install.assert_not_called()
-            ensure_runtime.assert_not_called()
-            copied = {path.name for path in binary.parent.iterdir()}
-            self.assertTrue(any(name.startswith("cudart64") for name in copied), copied)
-            self.assertTrue(any(name.startswith("cublas") for name in copied), copied)
-            self.assertTrue(any(name.startswith("nvrtc") for name in copied), copied)
+            copy_local.assert_not_called()
+            ensure_runtime.assert_called_once_with("cuda")
 
     def test_mismatched_existing_binary_is_replaced_for_detected_backend(self):
         with tempfile.TemporaryDirectory() as tmp:
             binary = Path(tmp) / "sd-cli.exe"
             binary.touch()
             selection = server.BackendSelection("cuda", (12,), Path(tmp))
-            with mock.patch.object(server, "_SD_CLI_OVERRIDE", False), \
+            with mock.patch.object(server, "_detect_linux_cuda", return_value=server.BackendSelection("cuda", (12,), Path(tmp))), \
+                    mock.patch.object(server, "_cuda_root_for_runtime", return_value=None), \
+                    mock.patch.object(server, "_ensure_prebuilt_cuda_runtime", return_value=True), \
+                    mock.patch.object(server, "_SD_CLI_OVERRIDE", False), \
                     mock.patch.object(server, "SD_CLI", binary), \
                     mock.patch.object(server, "_existing_binary_backend", side_effect=["vulkan", "vulkan"]), \
                     mock.patch.object(server, "_detect_cuda", return_value=selection), \
@@ -92,7 +88,8 @@ class CudaBackendTests(unittest.TestCase):
             binary = root / "sd-cli.exe"
             binary.touch()
             selection = server.BackendSelection("cuda")
-            with mock.patch.object(server, "_SD_CLI_OVERRIDE", False), \
+            with mock.patch.object(server, "_detect_linux_cuda", return_value=server.BackendSelection("cuda")), \
+                    mock.patch.object(server, "_SD_CLI_OVERRIDE", False), \
                     mock.patch.object(server, "SD_CLI", binary), \
                     mock.patch.object(server, "_existing_binary_backend",
                                       side_effect=["cuda", "cuda", "vulkan"]), \
@@ -106,18 +103,21 @@ class CudaBackendTests(unittest.TestCase):
             self.assertEqual(selected.backend, "vulkan")
             install.assert_called_once_with("vulkan")
 
-    def test_failed_local_cuda_runtime_copy_switches_to_vulkan(self):
+    def test_failed_source_build_runtime_copy_switches_to_vulkan(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             binary = root / "sd-cli.exe"
             binary.touch()
-            selection = server.BackendSelection("cuda", (12,), root)
-            with mock.patch.object(server, "_SD_CLI_OVERRIDE", False), \
+            (root / ".sd-cli-backend").write_text("cuda-86\n", encoding="utf-8")
+            selection = server.BackendSelection("cuda-source", (12,), root)
+            with mock.patch.object(server, "_detect_linux_cuda", return_value=server.BackendSelection("cuda-source", (12,), root)), \
+                    mock.patch.object(server, "_SD_CLI_OVERRIDE", False), \
                     mock.patch.object(server, "SD_CLI", binary), \
                     mock.patch.object(server, "_existing_binary_backend",
-                                      side_effect=["cuda", "cuda", "vulkan"]), \
+                                      side_effect=["cuda-source", "cuda-source", "vulkan"]), \
                     mock.patch.object(server, "_detect_cuda", return_value=selection), \
                     mock.patch.object(server, "_BUILD_MARKER", root / ".sd-cli-backend"), \
+                    mock.patch.object(server, "_cuda_architecture", return_value="86"), \
                     mock.patch.object(server, "_cuda_root_for_runtime", return_value=root), \
                     mock.patch.object(server, "_install_cuda_runtime_libraries",
                                       side_effect=RuntimeError("copy failed")), \
