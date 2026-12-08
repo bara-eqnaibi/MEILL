@@ -1,0 +1,77 @@
+name: Prepare Release PR
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version part to bump"
+        required: true
+        default: "patch"
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  create-release-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Bump version in pyproject.toml and server.json
+        id: bump
+        env:
+          BUMP_TYPE: ${{ github.event.inputs.bump }}
+        run: |
+          python - << 'EOF'
+          import json, os, re, pathlib
+
+          server_path = pathlib.Path("server.json")
+          server_data = json.loads(server_path.read_text(encoding="utf-8"))
+          major, minor, patch = map(int, server_data["version"].split("."))
+
+          bump_type = os.environ["BUMP_TYPE"]
+          if bump_type == "major":
+              major, minor, patch = major + 1, 0, 0
+          elif bump_type == "minor":
+              minor, patch = minor + 1, 0
+          else:
+              patch += 1
+
+          new_version = f"{major}.{minor}.{patch}"
+
+          server_data["version"] = new_version
+          for pkg in server_data.get("packages", []):
+              if pkg.get("identifier") == "meill":
+                  pkg["version"] = new_version
+          server_path.write_text(json.dumps(server_data, indent=2) + "\n", encoding="utf-8")
+
+          pyproject_path = pathlib.Path("pyproject.toml")
+          pyproject_text = pyproject_path.read_text(encoding="utf-8")
+          pyproject_text, count = re.subn(
+              r'(?m)^version\s*=\s*"[^"]+"',
+              f'version = "{new_version}"',
+              pyproject_text,
+              count=1,
+          )
+          if count == 0:
+              raise RuntimeError("Could not find version field in pyproject.toml")
+          pyproject_path.write_text(pyproject_text, encoding="utf-8")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"version={new_version}\n")
+          EOF
+
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: "chore(release): bump version to ${{ steps.bump.outputs.version }}"
+          branch: "release/v${{ steps.bump.outputs.version }}"
+          title: "Release v${{ steps.bump.outputs.version }}"
+          body: "Automated version bump in `pyproject.toml` and `server.json`. Merging this PR publishes to PyPI and the MCP Registry."
