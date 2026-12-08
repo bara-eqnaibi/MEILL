@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "meill"
-version = "1.0.0"
+version = "2.0.0"
 description = "MEILL: local MCP server to generate & edit images (Z-Image-Turbo, FLUX Kontext). No cloud or keys."
 readme = { file = "README.md", content-type = "text/markdown" }
 requires-python = ">=3.10"
