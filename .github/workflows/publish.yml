@@ -1,6 +1,7 @@
 name: Publish MEILL MCP Server
 
 on:
+ workflow_dispatch:
   push:
     branches:
       - main
