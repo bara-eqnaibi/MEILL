@@ -1,19 +1,15 @@
-name: Publish
+name: Publish MEILL MCP Server
 
 on:
   push:
     branches:
       - main
     paths:
-      - "server.py"
-      - "src/**"
-      - "tests/**"
       - "pyproject.toml"
-      - "requirements.txt"
       - "server.json"
 
 concurrency:
-  group: release-main
+  group: publish-main
   cancel-in-progress: false
 
 jobs:
@@ -21,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write # Required for mcp-publisher github-oidc (and PyPI OIDC if used)
+      id-token: write
 
     steps:
       - name: Checkout repository
@@ -39,6 +35,20 @@ jobs:
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
           pip install -e . build pytest twine
 
+      - name: Verify pyproject.toml and server.json versions match
+        run: |
+          python - << 'EOF'
+          import json, tomllib, pathlib
+
+          py_ver = tomllib.loads(pathlib.Path("pyproject.toml").read_text("utf-8"))["project"]["version"]
+          srv = json.loads(pathlib.Path("server.json").read_text("utf-8"))
+          srv_ver = srv["version"]
+          pkg_ver = srv["packages"][0]["version"]
+
+          assert py_ver == srv_ver == pkg_ver, f"Version mismatch: pyproject={py_ver}, server={srv_ver}, pkg={pkg_ver}"
+          print(f"Verified version {py_ver}")
+          EOF
+
       - name: Run tests
         run: pytest
 
@@ -52,7 +62,9 @@ jobs:
         run: twine upload dist/*
 
       - name: Install mcp-publisher
-        run: curl -sSL https://raw.githubusercontent.com/modelcontextprotocol/registry/main/scripts/install.sh | sh
+        run: |
+          curl -sSL https://raw.githubusercontent.com/modelcontextprotocol/registry/main/scripts/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Authenticate and publish to MCP Registry
         run: |
